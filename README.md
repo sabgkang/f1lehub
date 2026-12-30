@@ -2,6 +2,8 @@ A File Exchange hub like cl1p.net
 
 # f1lehub
 
+![f1lehub demonstration](f1lehub-demo-20s-v3.gif)
+
 [繁體中文](README_zh.md)
 
 f1lehub is a self-hosted temporary file exchange backed by a private Telegram channel. Like cl1p.net, it uses a simple, user-chosen URL to move data between devices; f1lehub exchanges files rather than text.

@@ -1,5 +1,7 @@
 # f1lehub
 
+![f1lehub 操作示範](f1lehub-demo-20s-v3.gif)
+
 [English](README.md)
 
 f1lehub 是一套自行架設、以 Telegram 私人頻道為儲存後端的暫存檔案交換服務。它和 cl1p.net 一樣，讓使用者以自行選擇的簡單網址在裝置間交換資料；f1lehub 交換的是檔案，而非文字。
