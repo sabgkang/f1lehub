@@ -17,7 +17,7 @@ f1lehub 是一套自行架設、以 Telegram 私人頻道為儲存後端的暫�
 
 ## 使用瀏覽器
 
-1. 開啟交換區網址，例如 `https://f1lehub.yo3dp.cc/112233`。
+1. 開啟交換區網址，例如 `https://files.example.com/112233`。
 2. 如果名稱尚未使用，先選擇刪除期限，再按 **Upload** 並選擇檔案；選定檔案後會立即開始上傳。
 3. 分享相同網址。名稱已使用時，頁面會顯示檔案資訊及 **Download** 按鈕。
 
@@ -30,7 +30,7 @@ f1lehub 是一套自行架設、以 Telegram 私人頻道為儲存後端的暫�
 使用預設的「下載後刪除」方式上傳：
 
 ```sh
-curl --fail --upload-file ./report.pdf https://f1lehub.yo3dp.cc/aabbcc
+curl --fail --upload-file ./report.pdf https://files.example.com/aabbcc
 ```
 
 `curl --upload-file` 的原始 PUT 請求不會提供本機檔名，因此 f1lehub 預設以交換區名稱作為儲存的檔名。需要時，可透過標頭指定經 URL 編碼的檔名及刪除期限：
@@ -39,7 +39,7 @@ curl --fail --upload-file ./report.pdf https://f1lehub.yo3dp.cc/aabbcc
 curl --fail --upload-file ./report.pdf \
   -H 'X-F1lehub-Filename: report.pdf' \
   -H 'X-F1lehub-Expiry: 1h' \
-  https://f1lehub.yo3dp.cc/aabbcc
+  https://files.example.com/aabbcc
 ```
 
 `X-F1lehub-Expiry` 可設為 `download`（預設）、`1m`、`1h` 或 `24h`。檔名標頭中的非 ASCII 字元需先進行 URL 編碼。
@@ -47,10 +47,10 @@ curl --fail --upload-file ./report.pdf \
 使用相同的交換區網址下載：
 
 ```sh
-wget https://f1lehub.yo3dp.cc/aabbcc
+wget https://files.example.com/aabbcc
 ```
 
-`wget` 預設以網址最後一段作為本機檔名。可使用 `wget --content-disposition URL` 採用儲存的檔名，或使用 `wget -O report.pdf URL` 自行指定本機檔名。其他 HTTP 用戶端可使用明確的下載網址 `https://f1lehub.yo3dp.cc/download/aabbcc`。
+`wget` 預設以網址最後一段作為本機檔名。可使用 `wget --content-disposition URL` 採用儲存的檔名，或使用 `wget -O report.pdf URL` 自行指定本機檔名。其他 HTTP 用戶端可使用明確的下載網址 `https://files.example.com/download/aabbcc`。
 
 ## 保存期限與下載
 
@@ -72,21 +72,25 @@ wget https://f1lehub.yo3dp.cc/aabbcc
 
 ## 使用 Docker Compose 部署
 
-需要 Docker 和 Compose、Telegram 使用者帳號、Telegram 應用程式 API 憑證，以及足夠的持久化磁碟空間供暫存上傳使用。預設 Compose 設定綁定主機的 `10.3.36.39:9000`，並使用 `https://f1lehub.yo3dp.cc` 作為公開網址；若部署環境不同，請調整 `compose.yaml`。
+需要 Docker 和 Compose、Telegram 使用者帳號、Telegram 應用程式 API 憑證，以及足夠的持久化磁碟空間供暫存上傳使用。請將範例中的 `files.example.com` 換成自己的網域。預設僅綁定 `127.0.0.1:9000`，不預設公開網域。
 
-1. 在專案目錄建立 `.env`，填入 Telegram 應用程式憑證：
-
-   ```dotenv
-   TELEGRAM_API_ID=your_api_id
-   TELEGRAM_API_HASH=your_api_hash
-   ```
-
-2. 建置並啟動服務：
+1. 複製設定範例，填入自己的 Telegram API 憑證：
 
    ```sh
-   docker compose build
+   cp .env.example .env
+   # 編輯 .env，設定 TELEGRAM_API_ID 和 TELEGRAM_API_HASH。
+   ```
+
+   `.env` 中的選填項目可調整主機綁定位址與管理員設定頁的公開來源。若要使用公開設定網址，請將 `PUBLIC_BASE_URL=https://files.example.com` 改為實際的 HTTPS 網域，不要加入路徑。
+
+2. 拉取 GHCR 預建映像並啟動服務：
+
+   ```sh
+   docker compose pull
    docker compose up -d
    ```
+
+   映像名稱為 `ghcr.io/sabgkang/f1lehub:latest`。若要自行建置，改用 `docker compose -f compose.yaml -f compose.build.yaml up -d --build`。預建映像由版本庫的 GitHub Actions 工作流程建置，支援 Linux `amd64` 與 `arm64`。
 
 3. 查看管理員設定網址：
 
@@ -94,9 +98,9 @@ wget https://f1lehub.yo3dp.cc/aabbcc
    docker compose logs f1lehub
    ```
 
-   開啟包含 `#` 後方憑證的完整網址。如果日誌中的本機網址使用 `127.0.0.1`，但 Compose 只綁定其他主機位址，請將 `127.0.0.1` 改為該位址，保留路徑及憑證；預設映射使用 `10.3.36.39`。輸入國際格式電話號碼及 Telegram 驗證碼；若系統要求，也請輸入兩步驟驗證密碼。成功後，服務會視需要建立私人頻道並啟用檔案交換。請勿分享此設定網址。目前網頁設定流程尚不支援 Telegram 的電子郵件驗證。
+   開啟包含 `#` 後方憑證的完整本機網址，輸入國際格式電話號碼及 Telegram 驗證碼；若系統要求，也請輸入兩步驟驗證密碼。成功後，服務會視需要建立私人頻道並啟用檔案交換。請勿分享此設定網址；若變更主機綁定位址或連接埠，也需相應調整本機網址。目前網頁設定流程尚不支援 Telegram 的電子郵件驗證。
 
-4. 為公開主機名稱設定 HTTPS。以範例環境為例，將 Cloudflare Tunnel 設為把 `f1lehub.yo3dp.cc` 導向 `http://10.3.36.39:9000`。若要使用公開的管理員設定網址，代理必須轉送 `X-Forwarded-Proto: https` 並保留公開的 Host。請依預期檔案大小調整代理與 Cloudflare 的上傳限制及逾時設定。Compose 預設將 `PUBLIC_BASE_URL` 設為範例網域，也可自行覆寫。
+4. 為自己的公開主機名稱設定 HTTPS。例如，在同一台主機執行的 Cloudflare Tunnel 可將 `files.example.com` 導向 `http://127.0.0.1:9000`。若要使用公開的管理員設定網址，請設定 `PUBLIC_BASE_URL`，並讓代理保留公開的 Host、轉送 `X-Forwarded-Proto: https`。請依預期檔案大小調整代理與 Cloudflare 的上傳限制及逾時設定。如果 Tunnel 位於另一台主機，請將 `BIND_ADDRESS` 改為可連線的介面並限制網路存取；只有需要透過該區域網路主機存取設定頁時，才需設定 `SETUP_ALLOWED_HOST`。
 
 Telegram API ID 與 hash 用來識別應用程式；管理員登入則用來授權存取儲存帳號。保存的登入工作階段通常可跨重啟使用；若遭撤銷或遺失，管理員需要重新登入。Compose 的 `f1lehub-data` 磁碟區包含登入工作階段、頻道資訊、SQLite 索引及暫存上傳檔案。請備份並保護該磁碟區及 `.env`，避免未經授權的人存取；不要提交憑證或登入資料至版本庫。
 
@@ -107,10 +111,11 @@ Telegram API ID 與 hash 用來識別應用程式；管理員登入則用來授�
 | `TELEGRAM_API_ID`、`TELEGRAM_API_HASH` | 必填 | Telegram 應用程式憑證。 |
 | `MAX_FILE_BYTES` | 1900 MiB | 單一檔案上限，單位為位元組；必須為小於 2 GiB 的正整數。 |
 | `DATA_DIR` | 本機為 `./data`；Docker 為 `/data` | 持久化資料及上傳暫存目錄。 |
-| `PORT` | `9000` | 服務監聽的連接埠。 |
-| `HOST` | 本機為 `127.0.0.1`；Docker 為 `0.0.0.0` | 服務監聽位址。 |
-| `PUBLIC_BASE_URL` | 本機未設定；Compose 使用範例 HTTPS 網域 | 為指定的 HTTPS 主機啟用公開管理員設定網址。 |
-| `SETUP_ALLOWED_HOST` | 本機依 `HOST` 決定；Compose 為 `10.3.36.39` | 管理員設定頁額外接受的主機名稱或位址。 |
+| `PORT` | `9000` | 服務監聽的連接埠；Compose 固定使用 `9000`。 |
+| `HOST` | 本機為 `127.0.0.1`；Docker 為 `0.0.0.0` | 服務在各自環境內的監聽位址。 |
+| `BIND_ADDRESS`、`HOST_PORT` | `127.0.0.1`、`9000` | Compose 在主機端綁定的位址與連接埠。 |
+| `PUBLIC_BASE_URL` | 未設定 | 為指定的 HTTPS 主機啟用公開管理員設定網址。 |
+| `SETUP_ALLOWED_HOST` | Compose 未設定；本機依 `HOST` 決定 | 管理員設定頁額外接受的主機名稱或位址。 |
 
 完整檔案會先暫存在資料目錄，再上傳至 Telegram；同時進行的上傳各自需要磁碟空間。若變更 Docker 的資料路徑或連接埠，也需同步調整磁碟區或連接埠映射。
 
@@ -122,7 +127,7 @@ npm start
 npm test
 ```
 
-本機服務預設監聽 `127.0.0.1:9000`，資料寫入 `./data`。啟動後請開啟終端機顯示的完整管理員設定網址。本機資料目錄與 Docker 磁碟區彼此獨立，因此各自需要登入。若要監聽範例區域網路位址，可執行 `HOST=10.3.36.39 npm start`。
+本機服務預設監聽 `127.0.0.1:9000`，資料寫入 `./data`。啟動後請開啟終端機顯示的完整管理員設定網址。本機資料目錄與 Docker 磁碟區彼此獨立，因此各自需要登入。若要監聽其他本機介面，請將 `HOST` 設為該電腦實際使用的位址。
 
 自動測試使用模擬儲存後端，涵蓋 HTTP、`curl`、`wget` 及管理員設定流程，不會連線 Telegram。實際 Telegram 測試已涵蓋文字檔、最大 11 MiB 的二進位檔、區段下載與限時清理；尚未完整驗證接近檔案大小上限的檔案及 Docker 部署。
 

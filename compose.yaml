@@ -1,12 +1,13 @@
 services:
   f1lehub:
-    build: .
+    image: ghcr.io/sabgkang/f1lehub:latest
     env_file: .env
     environment:
-      SETUP_ALLOWED_HOST: 10.3.36.39
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://f1lehub.yo3dp.cc}
+      PORT: "9000"
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      SETUP_ALLOWED_HOST: ${SETUP_ALLOWED_HOST:-}
     ports:
-      - "10.3.36.39:9000:9000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT:-9000}:9000"
     volumes:
       - f1lehub-data:/data
     restart: unless-stopped

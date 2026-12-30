@@ -19,7 +19,7 @@ Exchange names are not passwords. Anyone who knows or guesses a name can view an
 
 ## Use in a browser
 
-1. Open an exchange URL, for example `https://f1lehub.yo3dp.cc/112233`.
+1. Open an exchange URL, for example `https://files.example.com/112233`.
 2. If the name is available, select a deletion option, then select **Upload** and choose a file. The upload starts after you select the file.
 3. Share the same URL. When the name is in use, the page shows the file and a **Download** button.
 
@@ -32,7 +32,7 @@ After the file is deleted, the name becomes available again. An upload already i
 Upload with the default **delete after download** policy:
 
 ```sh
-curl --fail --upload-file ./report.pdf https://f1lehub.yo3dp.cc/aabbcc
+curl --fail --upload-file ./report.pdf https://files.example.com/aabbcc
 ```
 
 A raw `curl --upload-file` request does not include the local filename, so f1lehub uses the exchange name as the stored filename. Supply an optional URL-encoded filename header and deletion policy when needed:
@@ -41,7 +41,7 @@ A raw `curl --upload-file` request does not include the local filename, so f1leh
 curl --fail --upload-file ./report.pdf \
   -H 'X-F1lehub-Filename: report.pdf' \
   -H 'X-F1lehub-Expiry: 1h' \
-  https://f1lehub.yo3dp.cc/aabbcc
+  https://files.example.com/aabbcc
 ```
 
 Valid `X-F1lehub-Expiry` values are `download` (default), `1m`, `1h`, and `24h`. URL-encode non-ASCII characters in the filename header.
@@ -49,10 +49,10 @@ Valid `X-F1lehub-Expiry` values are `download` (default), `1m`, `1h`, and `24h`.
 Download the same exchange with:
 
 ```sh
-wget https://f1lehub.yo3dp.cc/aabbcc
+wget https://files.example.com/aabbcc
 ```
 
-By default, `wget` saves using the URL's last path segment. Use `wget --content-disposition URL` to use the stored filename, or `wget -O report.pdf URL` to choose a local filename. Other HTTP clients can use the explicit download URL `https://f1lehub.yo3dp.cc/download/aabbcc`.
+By default, `wget` saves using the URL's last path segment. Use `wget --content-disposition URL` to use the stored filename, or `wget -O report.pdf URL` to choose a local filename. Other HTTP clients can use the explicit download URL `https://files.example.com/download/aabbcc`.
 
 ## Retention and downloads
 
@@ -74,21 +74,25 @@ The setup page currently does not support Telegram's email verification flow. Th
 
 ## Deploy with Docker Compose
 
-Requirements: Docker with Compose, a Telegram user account, Telegram application API credentials, and enough persistent disk space for temporary uploads. The default Compose configuration binds the host's `10.3.36.39:9000` and uses `https://f1lehub.yo3dp.cc` as the public URL. Adjust `compose.yaml` for a different host address or deployment.
+Requirements: Docker with Compose, a Telegram user account, Telegram application API credentials, and enough persistent disk space for temporary uploads. Replace `files.example.com` in the examples with your own hostname. The defaults bind only `127.0.0.1:9000` and do not assume a public hostname.
 
-1. Create a `.env` file in the project directory with your Telegram application credentials:
-
-   ```dotenv
-   TELEGRAM_API_ID=your_api_id
-   TELEGRAM_API_HASH=your_api_hash
-   ```
-
-2. Build and start the service:
+1. Copy the example configuration and edit it with your own Telegram API credentials:
 
    ```sh
-   docker compose build
+   cp .env.example .env
+   # Edit .env: set TELEGRAM_API_ID and TELEGRAM_API_HASH.
+   ```
+
+   Optional values in `.env` control the host binding and administrator setup origin. For a public setup URL, set `PUBLIC_BASE_URL=https://files.example.com` to your actual HTTPS origin. Do not put a path in that value.
+
+2. Pull the prebuilt GHCR image and start the service:
+
+   ```sh
+   docker compose pull
    docker compose up -d
    ```
+
+   The image is `ghcr.io/sabgkang/f1lehub:latest`. To build locally instead, run `docker compose -f compose.yaml -f compose.build.yaml up -d --build`. The prebuilt image is built for Linux `amd64` and `arm64` by the repository's GitHub Actions workflow.
 
 3. View the administrator setup URL:
 
@@ -96,9 +100,9 @@ Requirements: Docker with Compose, a Telegram user account, Telegram application
    docker compose logs f1lehub
    ```
 
-   Open the complete URL, including the token after `#`. If the logged local URL uses `127.0.0.1` but Compose binds only a different host address, replace `127.0.0.1` with that address while keeping the path and token unchanged; for the default mapping use `10.3.36.39`. Enter your international-format phone number, the Telegram verification code, and your two-step verification password if requested. On success, the service creates a private channel if needed and enables the exchange. Keep the setup URL private. The web setup does not currently support Telegram's email verification flow.
+   Open the complete local URL, including the token after `#`. Enter your international-format phone number, the Telegram verification code, and your two-step verification password if requested. On success, the service creates a private channel if needed and enables the exchange. Keep the setup URL private. If you change the host binding or host port, adjust the local URL accordingly. The web setup does not currently support Telegram's email verification flow.
 
-4. Configure HTTPS for your public hostname. For the example deployment, configure Cloudflare Tunnel to route `f1lehub.yo3dp.cc` to `http://10.3.36.39:9000`. To access the public administrator setup URL, the proxy must forward `X-Forwarded-Proto: https` and preserve the public host. Configure proxy and Cloudflare upload limits and timeouts for the file sizes you need. The Compose file sets `PUBLIC_BASE_URL` to the example hostname unless overridden.
+4. Configure HTTPS for your own public hostname. For example, a Cloudflare Tunnel running on the same host can route `files.example.com` to `http://127.0.0.1:9000`. To use the public administrator setup URL, configure `PUBLIC_BASE_URL`, preserve the public Host, and forward `X-Forwarded-Proto: https`. Configure proxy and Cloudflare upload limits and timeouts for the file sizes you need. If the tunnel runs on a different machine, set `BIND_ADDRESS` to an appropriate reachable interface and restrict network access; configure `SETUP_ALLOWED_HOST` only if the setup page must also accept that LAN host.
 
 The Telegram API ID and hash identify the application; the administrator's Telegram login authorizes access to the storage account. The saved session normally survives restarts. If it is revoked or lost, the administrator must log in again. The Compose volume `f1lehub-data` contains the session, channel information, SQLite index, and temporary uploads. Back it up and protect it, along with `.env`, from unauthorized access. Do not commit credentials or session data.
 
@@ -109,10 +113,11 @@ The Telegram API ID and hash identify the application; the administrator's Teleg
 | `TELEGRAM_API_ID`, `TELEGRAM_API_HASH` | Required | Telegram application credentials. |
 | `MAX_FILE_BYTES` | 1900 MiB | Maximum file size in bytes; must be a positive integer below 2 GiB. |
 | `DATA_DIR` | `./data` locally; `/data` in Docker | Persistent data and temporary upload directory. |
-| `PORT` | `9000` | Application listening port. |
-| `HOST` | `127.0.0.1` locally; `0.0.0.0` in Docker | Application listening address. |
-| `PUBLIC_BASE_URL` | Unset locally; example HTTPS hostname in Compose | Enables a public administrator setup URL for the configured HTTPS host. |
-| `SETUP_ALLOWED_HOST` | Derived from `HOST` locally; `10.3.36.39` in Compose | Additional host accepted for the administrator setup page. |
+| `PORT` | `9000` | Application listening port; fixed to `9000` by Compose. |
+| `HOST` | `127.0.0.1` locally; `0.0.0.0` in Docker | Application listening address inside its environment. |
+| `BIND_ADDRESS`, `HOST_PORT` | `127.0.0.1`, `9000` | Compose host-side address and port. |
+| `PUBLIC_BASE_URL` | Unset | Enables a public administrator setup URL for the configured HTTPS host. |
+| `SETUP_ALLOWED_HOST` | Unset in Compose; derived from `HOST` locally | Additional host accepted for the administrator setup page. |
 
 The full file is temporarily stored in the data directory before upload to Telegram. Concurrent uploads each need disk space. If changing Docker's data path or port, update its volume or port mappings accordingly.
 
@@ -124,7 +129,7 @@ npm start
 npm test
 ```
 
-The local server defaults to `127.0.0.1:9000` and writes to `./data`. Open the complete administrator setup URL printed on startup. The local data directory and Docker volume are separate, so each needs its own login. To listen on the example LAN address, use `HOST=10.3.36.39 npm start`.
+The local server defaults to `127.0.0.1:9000` and writes to `./data`. Open the complete administrator setup URL printed on startup. The local data directory and Docker volume are separate, so each needs its own login. To listen on a different local interface, set `HOST` to an address assigned to your machine.
 
 Automated tests use a fake storage backend and exercise HTTP, `curl`, `wget`, and administrator setup; they do not contact Telegram. Real Telegram tests have covered text files, binary files up to 11 MiB, range downloads, and timed cleanup. Files near the configured size limit and Docker deployment have not yet been verified end to end.
 

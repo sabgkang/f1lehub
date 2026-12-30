@@ -1,0 +1,4 @@
+services:
+  f1lehub:
+    build: .
+    image: f1lehub:local

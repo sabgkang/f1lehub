@@ -25,12 +25,12 @@ test('phone sign-in requires token and runs setup once', async t => {
 });
 
 test('setup accepts the configured local address and rejects other hosts', async t => {
-  const app = createSetupApp({ client: {}, apiId: 1, apiHash: 'hash', token: 'secret', setupHost: '10.3.36.39', onSuccess: async () => {} });
+  const app = createSetupApp({ client: {}, apiId: 1, apiHash: 'hash', token: 'secret', setupHost: '192.0.2.10', onSuccess: async () => {} });
   const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   const status = host => new Promise((resolve, reject) => {
     http.get({ hostname: '127.0.0.1', port: server.address().port, headers: { Host: host }, agent: false }, res => { res.resume(); resolve(res.statusCode); }).on('error', reject);
   });
-  assert.equal(await status('10.3.36.39:9000'), 200);
+  assert.equal(await status('192.0.2.10:9000'), 200);
   assert.equal(await status('other.example:9000'), 403);
 });
