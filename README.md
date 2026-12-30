@@ -104,6 +104,24 @@ Requirements: Docker with Compose, a Telegram user account, Telegram application
 
 4. Configure HTTPS for your own public hostname. For example, a Cloudflare Tunnel running on the same host can route `files.example.com` to `http://127.0.0.1:9000`. To use the public administrator setup URL, configure `PUBLIC_BASE_URL`, preserve the public Host, and forward `X-Forwarded-Proto: https`. Configure proxy and Cloudflare upload limits and timeouts for the file sizes you need. If the tunnel runs on a different machine, set `BIND_ADDRESS` to an appropriate reachable interface and restrict network access; configure `SETUP_ALLOWED_HOST` only if the setup page must also accept that LAN host.
 
+### Access from another machine
+
+If a reverse proxy or tunnel runs on the same host, it can use `127.0.0.1:9000`; a public website does not by itself require changing the bind address. If the proxy, tunnel, or client needs to connect from another machine, find an address assigned to the host:
+
+```sh
+ip -4 addr show
+```
+
+Choose the `inet` address of the network interface reachable from that machine, excluding `127.0.0.1`. For example, if the address is `192.168.1.10`, update `.env`:
+
+```dotenv
+BIND_ADDRESS=192.168.1.10
+# Only needed to open the administrator setup page through this LAN address:
+SETUP_ALLOWED_HOST=192.168.1.10
+```
+
+Replace the example with your own address, then run `docker compose up -d` to apply the change. An address shown by `ip addr` may be private; binding to it does not by itself make the service reachable from the internet. Public access also requires a suitably configured tunnel or routing, firewall rules, and HTTPS. Use HTTPS for the administrator setup page because it handles Telegram login details.
+
 The Telegram API ID and hash identify the application; the administrator's Telegram login authorizes access to the storage account. The saved session normally survives restarts. If it is revoked or lost, the administrator must log in again. The Compose volume `f1lehub-data` contains the session, channel information, SQLite index, and temporary uploads. Back it up and protect it, along with `.env`, from unauthorized access. Do not commit credentials or session data.
 
 ### Configuration
@@ -136,3 +154,7 @@ Automated tests use a fake storage backend and exercise HTTP, `curl`, `wget`, an
 ## Current limitations
 
 This is an early implementation. There is no rate limiting, aggregate disk quota, or abuse management; add appropriate protections before exposing the service publicly. A crash after Telegram accepts an upload but before its message ID is saved can leave an orphaned Telegram message. Losing the SQLite index prevents normal discovery and cleanup of associated Telegram messages. The reverse proxy and its TLS configuration are not included. Cloudflare or another proxy may impose a lower upload limit or shorter timeout than the application.
+
+## License and attribution
+
+f1lehub is licensed under the [MIT License](LICENSE). The project was created using OpenAI Codex, an AI coding agent, with human direction.

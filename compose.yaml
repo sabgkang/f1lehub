@@ -1,8 +1,10 @@
 services:
   f1lehub:
     image: ghcr.io/sabgkang/f1lehub:latest
-    env_file: .env
     environment:
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID:?Set TELEGRAM_API_ID in .env}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH:?Set TELEGRAM_API_HASH in .env}
+      MAX_FILE_BYTES: ${MAX_FILE_BYTES:-1992294400}
       PORT: "9000"
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       SETUP_ALLOWED_HOST: ${SETUP_ALLOWED_HOST:-}
