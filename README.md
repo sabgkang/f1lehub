@@ -151,7 +151,7 @@ npm test
 
 The local server defaults to `127.0.0.1:9000` and writes to `./data`. Open the complete administrator setup URL printed on startup. The local data directory and Docker volume are separate, so each needs its own login. To listen on a different local interface, set `HOST` to an address assigned to your machine.
 
-Automated tests use a fake storage backend and exercise HTTP, `curl`, `wget`, and administrator setup; they do not contact Telegram. Real Telegram tests have covered text files, binary files up to 11 MiB, range downloads, and timed cleanup. Files near the configured size limit and Docker deployment have not yet been verified end to end.
+Automated tests use a fake storage backend and exercise HTTP, `curl`, `wget`, and administrator setup; they do not contact Telegram. Real Telegram tests have covered text files, binary files up to 11 MiB, range downloads, and timed cleanup. A locally built Docker image was also tested with an existing Telegram session and a 64 KiB binary upload and download. A complete fresh installation from GHCR and files near the configured size limit have not yet been verified end to end.
 
 ## Current limitations
 
