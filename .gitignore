@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+data/
+*.session
+*.session-*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite-*
+telegram-channel.json

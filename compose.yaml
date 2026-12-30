@@ -1,0 +1,14 @@
+services:
+  f1lehub:
+    build: .
+    env_file: .env
+    environment:
+      SETUP_ALLOWED_HOST: 10.3.36.39
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://f1lehub.yo3dp.cc}
+    ports:
+      - "10.3.36.39:9000:9000"
+    volumes:
+      - f1lehub-data:/data
+    restart: unless-stopped
+volumes:
+  f1lehub-data:
