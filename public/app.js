@@ -16,11 +16,16 @@ async function refresh() {
   else if (data.status === 'unavailable') $('status').textContent = 'This exchange is being cleared. Please try again shortly.';
 }
 if (name) {
-  $('name').value = name; $('box').hidden = false; $('title').textContent = name;
+  $('open').hidden = true; $('name').value = name; $('box').hidden = false; $('title').textContent = name;
   refresh().catch(() => { $('status').textContent = 'Could not load exchange.'; });
 }
 $('upload').addEventListener('submit', e => {
-  e.preventDefault(); const file = $('file').files[0]; if (!file) return;
+  e.preventDefault(); $('file').click();
+});
+$('file').addEventListener('change', () => {
+  const file = $('file').files[0]; if (!file) return;
+  $('file').value = '';
+  $('progress').value = 0;
   $('send').disabled = true; $('progress').hidden = false; $('status').textContent = 'Uploading…';
   const xhr = new XMLHttpRequest(); xhr.open('PUT', '/' + encodeURIComponent(name));
   xhr.setRequestHeader('X-F1lehub-Filename', encodeURIComponent(file.name));

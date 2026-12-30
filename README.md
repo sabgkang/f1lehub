@@ -20,8 +20,10 @@ Exchange names are not passwords. Anyone who knows or guesses a name can view an
 ## Use in a browser
 
 1. Open an exchange URL, for example `https://f1lehub.yo3dp.cc/112233`.
-2. If the name is available, select a file and a deletion option, then select **Upload**.
+2. If the name is available, select a deletion option, then select **Upload** and choose a file. The upload starts after you select the file.
 3. Share the same URL. When the name is in use, the page shows the file and a **Download** button.
+
+Alternatively, enter an exchange name on the home page and select **Open**. The name field and **Open** button are hidden when an exchange URL is already open.
 
 After the file is deleted, the name becomes available again. An upload already in progress reserves its name.
 
@@ -54,7 +56,7 @@ By default, `wget` saves using the URL's last path segment. Use `wget --content-
 
 ## Retention and downloads
 
-Timed retention starts when Telegram confirms the upload. Until expiry, a timed file can be downloaded more than once and supports HTTP Range requests. After expiry, the file is no longer available and the service retries Telegram deletion if needed.
+Timed retention starts when Telegram confirms the upload, not when the file is downloaded. For example, **After 1 minute** expires one minute after upload completes, whether or not anyone downloads the file. Until expiry, a timed file can be downloaded more than once and supports HTTP Range requests. After expiry, the file is no longer available and the service retries Telegram deletion if needed. The seven-day maximum described below applies only to the **delete after download** policy.
 
 For **delete after download**, only one download can run at a time. The service deletes the file after the server finishes sending the complete response; it cannot verify that the recipient saved the bytes. An interrupted download remains available for another attempt. Range downloads are not supported for this policy. Files that are never downloaded expire after seven days.
 
